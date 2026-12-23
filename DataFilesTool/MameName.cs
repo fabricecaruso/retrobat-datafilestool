@@ -52,6 +52,9 @@ namespace DataFilesTool
         [XmlAttribute("cloneof")]
         public string CloneOf { get; set; }
 
+        [XmlIgnore]
+        public int CloneOfPriority { get; set; } = int.MaxValue;
+
         public override string ToString()
         {
             return DisplayName;
