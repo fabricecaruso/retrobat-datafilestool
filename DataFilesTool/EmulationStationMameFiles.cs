@@ -56,7 +56,8 @@ namespace DataFilesTool
 
                             mnb.Bios = game.isbios == "yes" || game.runnable == "no";
                             mnb.Device = game.isdevice == "yes";
-                           
+                            SetCloneOf(mnb, game.cloneof, gname);
+
                             continue;
                         }
 
@@ -78,14 +79,13 @@ namespace DataFilesTool
 
                         mn.Cores.Add(new MameNameCore() { id = gname, roms = game.roms, driverStatus = game.driver == null ? "good" : game.driver.status });
 
-                   //     if (game.input != null && (game.input.control == "lightgun" || (game.input.controls != null && game.input.controls.Any(c => c.type == "lightgun"))))
-                  //          mn.Lightgun = true;
+                        //if (game.input != null && (game.input.control == "lightgun" || (game.input.controls != null && game.input.controls.Any(c => c.type == "lightgun"))))
+                        //mn.Lightgun = true;
 
                         if (game.video != null && game.video.orientation == "vertical")
                             mn.Vertical = true;
 
-                        if (!string.IsNullOrEmpty(game.cloneof))
-                            mn.CloneOf = game.cloneof;
+                        SetCloneOf(mn, game.cloneof, gname);
 
                         if (game.display != null && game.display.Any(d => d.tag == "screen"))
                         {
@@ -111,6 +111,7 @@ namespace DataFilesTool
 
                             mnb.Bios = game.isbios == "yes";
                             mnb.Device = game.isdevice == "yes";
+                            SetCloneOf(mnb, game.cloneof, gname);
                             continue;
                         }
                         
@@ -135,9 +136,10 @@ namespace DataFilesTool
                                 mnb = new MameName() { RomName = game.name, DisplayName = game.description };
                                 roms[game.name] = mnb;
                             }
-                            
+
                             mnb.Device = true;
                             mnb.Bios = false;
+                            SetCloneOf(mnb, game.cloneof, gname);
                             continue;
                         }
                         
@@ -153,9 +155,8 @@ namespace DataFilesTool
                         }
 
                         mn.Cores.Add(new MameNameCore() { id = gname, roms = game.roms, driverStatus = game.driver == null ? "good" : game.driver.status });
-                        
-                        if (!string.IsNullOrEmpty(game.cloneof))
-                            mn.CloneOf = game.cloneof;
+
+                        SetCloneOf(mn, game.cloneof, gname);
 
                         if (game.video != null && game.video.orientation == "vertical")
                             mn.Vertical = true;
@@ -232,6 +233,22 @@ namespace DataFilesTool
                 Directory.CreateDirectory(directory);
 
             File.WriteAllText(Path.Combine(directory, "arcaderoms.xml"), xml);
+        }
+
+        // Parent/clone relation: the first source of this list that knows the game decides, "no parent" included
+        static readonly string[] cloneOfPriority = new string[] { "mame", "fbneo", "mame2003-plus", "hbmame", "mame0280", "mame2016", "mame2014", "mame2010", "mame2003", "mame2000", "fbalpha", "atomiswave", "naomi" };
+
+        static void SetCloneOf(MameName mn, string cloneof, string source)
+        {
+            int priority = Array.IndexOf(cloneOfPriority, source);
+            if (priority < 0)
+                priority = cloneOfPriority.Length;
+
+            if (priority >= mn.CloneOfPriority)
+                return;
+
+            mn.CloneOf = string.IsNullOrEmpty(cloneof) ? null : cloneof;
+            mn.CloneOfPriority = priority;
         }
     }
 }
